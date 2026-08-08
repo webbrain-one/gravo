@@ -108,6 +108,29 @@ type Target struct {
 	Data   TargetData `json:"payload"`
 }
 
+// UnmarshalJSON handles both object and stringified JSON payload
+func (t *Target) UnmarshalJSON(b []byte) error {
+	type Alias Target
+	aux := &struct {
+		Data json.RawMessage `json:"payload"`
+		*Alias
+	}{
+		Alias: (*Alias)(t),
+	}
+	if err := json.Unmarshal(b, aux); err != nil {
+		return err
+	}
+	if len(aux.Data) > 0 {
+		var s string
+		if err := json.Unmarshal(aux.Data, &s); err == nil {
+			_ = json.Unmarshal([]byte(s), &t.Data)
+		} else {
+			_ = json.Unmarshal(aux.Data, &t.Data)
+		}
+	}
+	return nil
+}
+
 // TargetData describes the query target details
 type TargetData struct {
 	Context string `json:"context"`
